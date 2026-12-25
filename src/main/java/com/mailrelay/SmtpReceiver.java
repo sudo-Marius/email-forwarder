@@ -1,11 +1,11 @@
 package com.mailrelay;
 
 import com.mailrelay.alias.AliasService;
+import jakarta.mail.MessagingException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
-import java.nio.charset.StandardCharsets;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.subethamail.smtp.TooMuchDataException;
@@ -16,7 +16,8 @@ import org.subethamail.smtp.server.SMTPServer;
 public class SmtpReceiver {
 
     @Bean(initMethod = "start", destroyMethod = "stop")
-    public SMTPServer smtpServer(AliasService aliasService) throws UnknownHostException {
+    public SMTPServer smtpServer(AliasService aliasService, SmtpSender smtpSender)
+            throws UnknownHostException {
 
         SimpleMessageListener listener =
                 new SimpleMessageListener() {
@@ -29,9 +30,15 @@ public class SmtpReceiver {
                     @Override
                     public void deliver(String sender, String recipient, InputStream data)
                             throws TooMuchDataException, IOException {
-                        System.out.println("FROM: " + sender);
-                        System.out.println("TO: " + recipient);
-                        System.out.println(new String(data.readAllBytes(), StandardCharsets.UTF_8));
+                        String destination = aliasService.findDestination(recipient).orElseThrow();
+
+                        byte[] email = data.readAllBytes();
+
+                        try {
+                            smtpSender.send(sender, destination, email);
+                        } catch (MessagingException e) {
+                            throw new IOException("Email forwarding failed", e);
+                        }
                     }
                 };
 
