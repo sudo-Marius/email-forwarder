@@ -11,3 +11,7 @@ spring:
     publisher-returns: true
     template:
       mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: auto
+        auto-startup: ${MAILRELAY_DELIVERY_ENABLED:false}

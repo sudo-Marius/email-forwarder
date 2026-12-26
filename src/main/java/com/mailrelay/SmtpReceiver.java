@@ -1,11 +1,13 @@
 package com.mailrelay;
 
 import com.mailrelay.alias.AliasService;
-import jakarta.mail.MessagingException;
+import com.mailrelay.queue.QueuePublisher;
+import com.mailrelay.queue.QueuedEmail;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import org.springframework.amqp.AmqpException;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.subethamail.smtp.TooMuchDataException;
@@ -16,7 +18,7 @@ import org.subethamail.smtp.server.SMTPServer;
 public class SmtpReceiver {
 
     @Bean(initMethod = "start", destroyMethod = "stop")
-    public SMTPServer smtpServer(AliasService aliasService, SmtpSender smtpSender)
+    public SMTPServer smtpServer(AliasService aliasService, QueuePublisher publisher)
             throws UnknownHostException {
 
         SimpleMessageListener listener =
@@ -35,9 +37,9 @@ public class SmtpReceiver {
                         byte[] email = data.readAllBytes();
 
                         try {
-                            smtpSender.send(sender, destination, email);
-                        } catch (MessagingException e) {
-                            throw new IOException("Email forwarding failed", e);
+                            publisher.publish(new QueuedEmail(sender, destination, email));
+                        } catch (AmqpException | IllegalStateException e) {
+                            throw new IOException("Email queueing failed", e);
                         }
                     }
                 };
