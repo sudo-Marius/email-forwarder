@@ -1,42 +1,55 @@
 package com.mailrelay.queue;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.mailrelay.SmtpSender;
+import com.rabbitmq.client.Channel;
 import jakarta.mail.MessagingException;
-import java.nio.charset.StandardCharsets;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.Message;
-import org.springframework.amqp.core.MessageBuilder;
+import org.springframework.amqp.core.MessageProperties;
 
 class QueueConsumerTest {
 
-    private final SmtpSender smtpSender = mock(SmtpSender.class);
-    private final QueueConsumer consumer = new QueueConsumer(smtpSender);
+    private SmtpSender smtpSender;
+    private Channel channel;
+    private QueueConsumer queueConsumer;
+    private Message message;
 
-    private final Message message =
-            MessageBuilder.withBody("Subject: Test\r\n\r\nHello!".getBytes(StandardCharsets.UTF_8))
-                    .setHeader("sender", "amazon@example.com")
-                    .setHeader("destination", "personal@example.com")
-                    .build();
+    @BeforeEach
+    void setUp() {
+        smtpSender = mock(SmtpSender.class);
+        channel = mock(Channel.class);
+        queueConsumer = new QueueConsumer(smtpSender);
 
-    @Test
-    void shouldForwardEmail() throws MessagingException {
-        consumer.consume(message);
+        MessageProperties properties = new MessageProperties();
+        properties.setHeader("sender", "amazon@example.com");
+        properties.setHeader("destination", "personal@example.com");
+        properties.setDeliveryTag(1L);
 
-        verify(smtpSender).send("amazon@example.com", "personal@example.com", message.getBody());
+        message = new Message(new byte[] {1, 2, 3}, properties);
     }
 
     @Test
-    void shouldPropagateDeliveryFailure() throws MessagingException {
-        MessagingException failure = new MessagingException("Delivery failed");
+    void shouldAcknowledgeSuccessfulDelivery() throws Exception {
+        queueConsumer.consume(message, channel);
 
-        doThrow(failure).when(smtpSender).send(anyString(), anyString(), any(byte[].class));
+        verify(smtpSender).send("amazon@example.com", "personal@example.com", message.getBody());
 
-        MessagingException exception =
-                assertThrows(MessagingException.class, () -> consumer.consume(message));
+        verify(channel).basicAck(1L, false);
+        verify(channel, never()).basicReject(1L, true);
+    }
 
-        assertSame(failure, exception);
+    @Test
+    void shouldRequeueFailedDelivery() throws Exception {
+        doThrow(new MessagingException("Delivery failed"))
+                .when(smtpSender)
+                .send("amazon@example.com", "personal@example.com", message.getBody());
+
+        queueConsumer.consume(message, channel);
+
+        verify(channel).basicReject(1L, true);
+        verify(channel, never()).basicAck(1L, false);
     }
 }

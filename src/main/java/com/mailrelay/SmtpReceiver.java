@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import org.springframework.amqp.AmqpException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.subethamail.smtp.TooMuchDataException;
@@ -18,7 +19,10 @@ import org.subethamail.smtp.server.SMTPServer;
 public class SmtpReceiver {
 
     @Bean(initMethod = "start", destroyMethod = "stop")
-    public SMTPServer smtpServer(AliasService aliasService, QueuePublisher publisher)
+    public SMTPServer smtpServer(
+            AliasService aliasService,
+            QueuePublisher publisher,
+            @Value("${mailrelay.smtp.receiver.port:2525}") int port)
             throws UnknownHostException {
 
         SimpleMessageListener listener =
@@ -44,7 +48,7 @@ public class SmtpReceiver {
                     }
                 };
 
-        return SMTPServer.port(2525)
+        return SMTPServer.port(port)
                 .bindAddress(InetAddress.getByName("127.0.0.1"))
                 .simpleMessageListener(listener)
                 .build();

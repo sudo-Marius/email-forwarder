@@ -27,11 +27,11 @@ class SmtpReceiverTest {
     void setUp() throws Exception {
         publisher = mock(QueuePublisher.class);
 
-        server = new SmtpReceiver().smtpServer(new AliasService(), publisher);
+        server = new SmtpReceiver().smtpServer(new AliasService(), publisher, 0);
 
         server.start();
 
-        socket = new Socket("127.0.0.1", 2525);
+        socket = new Socket("127.0.0.1", server.getPort());
         socket.setSoTimeout(5000);
 
         reader =

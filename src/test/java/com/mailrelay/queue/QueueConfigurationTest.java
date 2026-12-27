@@ -17,5 +17,16 @@ public class QueueConfigurationTest {
         assertTrue(queue.isDurable());
         assertFalse(queue.isExclusive());
         assertFalse(queue.isAutoDelete());
+        assertEquals("quorum", queue.getArguments().get("x-queue-type"));
+    }
+
+    @Test
+    void shouldCreateDurableDeadLetterQueue() {
+        Queue queue = new QueueConfiguration().deadLetterQueue();
+
+        assertEquals("mailrelay.delivery.failed", queue.getName());
+        assertTrue(queue.isDurable());
+        assertFalse(queue.isExclusive());
+        assertFalse(queue.isAutoDelete());
     }
 }
