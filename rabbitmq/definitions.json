@@ -1,0 +1,21 @@
+{
+  "policies": [
+    {
+      "name": "mailrelay-dlx",
+      "vhost": "/",
+      "pattern": "^mailrelay[.]delivery$",
+      "apply-to": "quorum_queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "mailrelay.delivery.failed",
+        "delivery-limit": 3,
+        "delayed-retry-type": "failed",
+        "delayed-retry-min": 5000,
+        "delayed-retry-max": 15000,
+        "dead-letter-strategy": "at-least-once",
+        "overflow": "reject-publish"
+      }
+    }
+  ]
+}

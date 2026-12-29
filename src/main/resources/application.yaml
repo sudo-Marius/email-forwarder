@@ -16,13 +16,9 @@ spring:
       mandatory: true
     listener:
       simple:
-        acknowledge-mode: auto
+        acknowledge-mode: manual
         auto-startup: ${MAILRELAY_DELIVERY_ENABLED:false}
         default-requeue-rejected: false
         prefetch: 1
         retry:
-          enabled: true
-          max-retries: 3
-          initial-interval: 2s
-          multiplier: 2
-          max-interval: 10s
+          enabled: false

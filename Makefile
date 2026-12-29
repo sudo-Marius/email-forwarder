@@ -21,7 +21,8 @@ clean:
 .PHONY: up down
 
 up:
-	docker compose up -d
+	docker compose up -d --wait
+	$(MAKE) queue-policy
 
 down:
 	docker compose down
@@ -29,7 +30,7 @@ down:
 .PHONY: queue-policy
 
 queue-policy:
-	docker compose exec rabbitmq rabbitmqctl set_policy mailrelay-dlx '^mailrelay[.]delivery$$' '{"dead-letter-exchange":"","dead-letter-routing-key":"mailrelay.delivery.failed"}' --apply-to queues
+	docker compose exec -T rabbitmq rabbitmqctl import_definitions /etc/rabbitmq/definitions.json
 
 .PHONY: run-delivery
 
