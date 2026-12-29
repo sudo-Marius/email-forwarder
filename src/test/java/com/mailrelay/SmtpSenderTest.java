@@ -18,7 +18,7 @@ class SmtpSenderTest {
         AtomicReference<String> receivedData = new AtomicReference<>();
 
         SMTPServer server =
-                SMTPServer.port(2526)
+                SMTPServer.port(0)
                         .bindAddress(InetAddress.getByName("127.0.0.1"))
                         .messageHandler((ctx, from, to, data) -> {
                             receivedFrom.set(from);
@@ -30,7 +30,7 @@ class SmtpSenderTest {
         server.start();
 
         try {
-            SmtpSender sender = new SmtpSender();
+            SmtpSender sender = new SmtpSender(server.getPortAllocated());
 
             byte[] email =
                     """
